@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Cifrado Amaru Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 50px; background-color: #f0f2f5; }
+        .container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); width: 450px; }
+        
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        
+        .input-area { display: flex; gap: 10px; align-items: flex-start; }
+        textarea { flex: 1; height: 120px; padding: 12px; border-radius: 8px; border: 2px solid #ddd; font-size: 16px; resize: none; }
+        
+        .selector-lado { display: flex; flex-direction: column; gap: 5px; }
+        .btn-modo { width: 45px; height: 40px; cursor: pointer; border: 2px solid #333; border-radius: 6px; font-weight: bold; background: #fff; transition: 0.2s; font-size: 18px; }
+        .activo { background: #333; color: #fff; }
+
+        /* Estilo para el cuadro de la Llave */
+        #contenedor-llave { margin-top: 15px; display: none; transition: 0.3s; }
+        .input-llave { width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #007bff; box-sizing: border-box; font-size: 16px; }
+
+        .btn-traducir { width: 100%; margin-top: 15px; padding: 12px; background: #007bff; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-traducir:hover { background: #0056b3; }
+
+        .resultado-container { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+        .resultado-box { flex: 1; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #eee; position: relative; }
+        #salida { word-wrap: break-word; color: #555; min-height: 20px; margin: 0; }
+        
+        .btn-copiar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ddd; background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #666; position: relative; }
+        .icono-copiar { width: 14px; height: 18px; border: 2px solid currentColor; border-radius: 3px; position: relative; box-sizing: border-box; }
+        .icono-copiar::before { content: ""; position: absolute; width: 14px; height: 18px; border: 2px solid currentColor; border-radius: 3px; top: -5px; left: -5px; box-sizing: border-box; }
+        .icono-check { position: absolute; width: 18px; height: 10px; border-left: 3px solid #666; border-bottom: 3px solid #666; transform: rotate(-45deg); opacity: 0; }
+        .copiado .icono-copiar { display: none; }
+        .copiado .icono-check { opacity: 1; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Cifrado Amaru</h2>
+    
+    <div class="input-area">
+        <textarea id="entrada" placeholder="Escribe tu mensaje..."></textarea>
+        
+        <div class="selector-lado">
+            <button id="btnAtras" class="btn-modo activo" onclick="cambiarModo(-1)">A ←</button>
+            <button id="btnAdelante" class="btn-modo" onclick="cambiarModo(1)">A →</button>
+            <button id="btnLlave" class="btn-modo" onclick="cambiarModo('llave')">🔑</button>
+        </div>
+    </div>
+
+    <div id="contenedor-llave">
+        <input type="text" id="llaveInput" class="input-llave" placeholder="Ingresa tu llave">
+    </div>
+
+    <button class="btn-traducir" onclick="ejecutarTraduccion()">Traducir Mensaje</button>
+
+    <div class="resultado-container">
+        <div class="resultado-box">
+            <strong>Resultado:</strong>
+            <p id="salida"></p>
+        </div>
+        <button id="btnCopiar" class="btn-copiar" onclick="copiarTexto()">
+            <div class="icono-copiar"></div>
+            <div class="icono-check"></div>
+        </button>
+    </div>
+</div>
+
+<script>
+    let modoActual = -1; 
+
+    function cambiarModo(modo) {
+        modoActual = modo;
+        const divLlave = document.getElementById('contenedor-llave');
+        
+        // Reset de clases
+        document.getElementById('btnAtras').classList.remove('activo');
+        document.getElementById('btnAdelante').classList.remove('activo');
+        document.getElementById('btnLlave').classList.remove('activo');
+
+        if (modo === -1) {
+            document.getElementById('btnAtras').classList.add('activo');
+            divLlave.style.display = 'none';
+        } else if (modo === 1) {
+            document.getElementById('btnAdelante').classList.add('activo');
+            divLlave.style.display = 'none';
+        } else {
+            document.getElementById('btnLlave').classList.add('activo');
+            divLlave.style.display = 'block';
+        }
+    }
+
+    function ejecutarTraduccion() {
+        const texto = document.getElementById('entrada').value;
+        const llave = document.getElementById('llaveInput').value.replace(/\D/g, ''); // Solo números
+        let resultado = "";
+
+        for (let i = 0, j = 0; i < texto.length; i++) {
+            let code = texto.charCodeAt(i);
+            let desplazamiento = 0;
+
+            // Lógica para determinar cuánto desplazar
+            if (modoActual === 'llave') {
+                if (llave.length > 0) {
+                    desplazamiento = parseInt(llave[j % llave.length]);
+                    j++; // Solo avanzamos en la llave si procesamos un carácter
+                }
+            } else {
+                desplazamiento = modoActual;
+            }
+
+            // Aplicar el cifrado (Mayúsculas y Minúsculas)
+            if (code >= 65 && code <= 90) {
+                resultado += String.fromCharCode(((code - 65 + desplazamiento + 26) % 26) + 65);
+            } else if (code >= 97 && code <= 122) {
+                resultado += String.fromCharCode(((code - 97 + desplazamiento + 26) % 26) + 97);
+            } else {
+                resultado += texto[i];
+            }
+        }
+        document.getElementById('salida').innerText = resultado;
+    }
+
+    function copiarTexto() {
+        const textoParaCopiar = document.getElementById('salida').innerText;
+        const btnCopiar = document.getElementById('btnCopiar');
+        if (textoParaCopiar) {
+            navigator.clipboard.writeText(textoParaCopiar).then(() => {
+                btnCopiar.classList.add('copiado');
+                setTimeout(() => btnCopiar.classList.remove('copiado'), 2000);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
